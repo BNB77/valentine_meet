@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Свидание?</title>
+<style>
+  :root{
+    --bg1:#1a0b2e;
+    --bg2:#2d1b4e;
+    --pink:#ff6fb5;
+    --pink2:#ff9ecb;
+    --gold:#ffd56b;
+    --white:#fff8fb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    min-height:100%;
+    font-family:'Segoe UI', system-ui, sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2) 60%, #3a1c4f);
+    color:var(--white);
+    overflow-x:hidden;
+  }
+  #hearts{
+    position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;
+  }
+  .heart{
+    position:absolute; bottom:-10%; font-size:22px; opacity:.55;
+    animation:rise linear infinite;
+    color:var(--pink2);
+    filter:drop-shadow(0 0 6px rgba(255,111,181,.5));
+  }
+  @keyframes rise{
+    0%{transform:translateY(0) rotate(0deg); opacity:0;}
+    10%{opacity:.6;}
+    100%{transform:translateY(-110vh) rotate(360deg); opacity:0;}
+  }
+  .app{
+    position:relative; z-index:1;
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .card{
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.15);
+    backdrop-filter:blur(14px);
+    border-radius:28px;
+    padding:40px 32px;
+    max-width:480px;
+    width:100%;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+    animation:fadeIn .6s ease;
+  }
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(18px) scale(.98);}
+    to{opacity:1; transform:translateY(0) scale(1);}
+  }
+  h1{
+    font-size:1.6rem;
+    margin-bottom:10px;
+    line-height:1.4;
+  }
+  p.sub{
+    opacity:.8;
+    margin-bottom:28px;
+    font-size:.95rem;
+  }
+  .step{display:none;}
+  .step.active{display:block;}
+
+  /* ---- Step 1: yes/no ---- */
+  .btn-row{
+    display:flex; gap:18px; justify-content:center; margin-top:10px;
+    position:relative;
+    min-height:70px;
+  }
+  button{
+    font-family:inherit;
+    border:none;
+    cursor:pointer;
+    border-radius:50px;
+    font-size:1rem;
+    font-weight:600;
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease, left .25s ease, top .25s ease;
+  }
+  .btn-yes{
+    padding:16px 38px;
+    background:linear-gradient(135deg,var(--pink),var(--gold));
+    color:#2a0f1f;
+    box-shadow:0 8px 24px rgba(255,111,181,.4);
+  }
+  .btn-yes:hover{transform:scale(1.07);}
+  .btn-no{
+    padding:16px 30px;
+    background:rgba(255,255,255,.12);
+    color:var(--white);
+    border:1px solid rgba(255,255,255,.3);
+    position:relative;
+  }
+  .btn-no.dodge{
+    position:absolute;
+  }
+  .btn-no.angry{
+    background:#ff3860;
+    color:#fff;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  /* ---- Step 2: calendar + time ---- */
+  .calendar{
+    background:rgba(255,255,255,.05);
+    border-radius:18px;
+    padding:16px;
+    margin-bottom:20px;
+  }
+  .cal-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:12px; font-weight:600;
+  }
+  .cal-header button{
+    background:transparent; color:var(--white); font-size:1.2rem; padding:4px 12px;
+  }
+  .cal-grid{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:6px;
+  }
+  .cal-grid .dow{
+    font-size:.75rem; opacity:.6; padding:4px 0;
+  }
+  .cal-day{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    border-radius:10px; font-size:.9rem; background:rgba(255,255,255,.04);
+    color:var(--white); border:1px solid transparent;
+  }
+  .cal-day.empty{background:transparent;}
+  .cal-day:not(.empty):hover{background:rgba(255,255,255,.15);}
+  .cal-day.selected{
+    background:linear-gradient(135deg,var(--pink),var(--gold));
+    color:#2a0f1f; font-weight:700;
+    box-shadow:0 0 16px rgba(255,111,181,.6);
+  }
+  .time-label{font-size:.9rem; opacity:.8; margin-bottom:8px;}
+  input[type=time]{
+    width:100%;
+    padding:14px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.08);
+    color:var(--white);
+    font-size:1.1rem;
+    text-align:center;
+    margin-bottom:24px;
+  }
+  input[type=time]::-webkit-calendar-picker-indicator{filter:invert(1);}
+
+  .btn-primary{
+    width:100%;
+    padding:16px;
+    background:linear-gradient(135deg,var(--pink),var(--gold));
+    color:#2a0f1f;
+    font-size:1rem;
+    box-shadow:0 8px 24px rgba(255,111,181,.4);
+  }
+  .btn-primary:disabled{opacity:.4; cursor:not-allowed;}
+  .btn-primary:not(:disabled):hover{transform:scale(1.02);}
+
+  /* ---- Step 3: food ---- */
+  .food-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;
+  }
+  .food-opt{
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:16px;
+    padding:18px 8px;
+    color:var(--white);
+    font-size:.95rem;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .food-opt span.emoji{font-size:1.8rem;}
+  .food-opt:hover{background:rgba(255,255,255,.12);}
+  .food-opt.selected{
+    background:linear-gradient(135deg,rgba(255,111,181,.35),rgba(255,213,107,.35));
+    border-color:var(--pink2);
+    box-shadow:0 0 16px rgba(255,111,181,.4);
+  }
+  .food-opt.full{grid-column:1/-1;}
+  #customFood{
+    width:100%; margin-top:10px; padding:12px; border-radius:12px;
+    border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08);
+    color:var(--white); font-size:.95rem; display:none;
+  }
+
+  /* ---- Step 4: final ---- */
+  .final-emoji{font-size:4rem; margin-bottom:14px;}
+  .final-text{font-size:1.05rem; line-height:1.6; margin-bottom:6px;}
+  .final-sub{opacity:.75; font-size:.9rem; margin-top:14px;}
+
+  /* ---- Step 3.5: troll loading ---- */
+  .loader-emoji{font-size:3rem; margin-bottom:14px;}
+  .loader-bar{
+    width:100%; height:10px; background:rgba(255,255,255,.12);
+    border-radius:10px; overflow:hidden; margin:18px 0 10px;
+  }
+  .loader-fill{
+    height:100%; width:0%;
+    background:linear-gradient(135deg,var(--pink),var(--gold));
+    transition:width .25s ease;
+  }
+  .loader-text{font-size:.95rem; opacity:.85; min-height:24px;}
+
+  #confetti{
+    position:fixed; inset:0; pointer-events:none; z-index:5;
+  }
+</style>
+</head>
+<body>
+
+<div id="hearts"></div>
+<canvas id="confetti"></canvas>
+
+<div class="app">
+  <div class="card">
+
+    <!-- STEP 1 -->
+    <div class="step active" id="step1">
+      <h1>Ты пойдёшь со мной на свидание? 💌</h1>
+      <p class="sub">подумай хорошенько...</p>
+      <div class="btn-row" id="btnRow1">
+        <button class="btn-yes" id="btnYes">Да 💖</button>
+        <button class="btn-no" id="btnNo">Нет</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step" id="step2">
+      <h1>Когда? 📅</h1>
+      <p class="sub">выбери день и время, которое тебе удобно</p>
+      <div class="calendar">
+        <div class="cal-header">
+          <button id="prevMonth">‹</button>
+          <span id="monthLabel"></span>
+          <button id="nextMonth">›</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="time-label">Время</div>
+      <input type="time" id="timeInput">
+      <button class="btn-primary" id="toStep3" disabled>Дальше →</button>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step" id="step3">
+      <h1>Что хочешь? 🍽️</h1>
+      <p class="sub">выбери, чем будем баловаться</p>
+      <div class="food-grid" id="foodGrid">
+        <button class="food-opt" data-val="Пицца"><span class="emoji">🍕</span>Пицца</button>
+        <button class="food-opt" data-val="Суши"><span class="emoji">🍣</span>Суши</button>
+        <button class="food-opt" data-val="Роллтон"><span class="emoji">🍜</span>Роллтон</button>
+        <button class="food-opt" data-val="Кино + попкорн"><span class="emoji">🍿</span>Кино</button>
+        <button class="food-opt" data-val="Бургеры"><span class="emoji">🍔</span>Бургеры</button>
+        <button class="food-opt" data-val="Шашлыки"><span class="emoji">🍢</span>Шашлыки</button>
+        <button class="food-opt full" data-val="__custom__"><span class="emoji">✍️</span>Свой вариант</button>
+      </div>
+      <input type="text" id="customFood" placeholder="Напиши, что хочешь...">
+      <button class="btn-primary" id="toStep4" disabled style="margin-top:6px;">Отправить 💌</button>
+    </div>
+
+    <!-- STEP 3.5: troll loading -->
+    <div class="step" id="step35">
+      <div class="loader-emoji">🔍</div>
+      <h1>Проверяем совместимость...</h1>
+      <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
+      <div class="loader-text" id="loaderText">подождите немного...</div>
+    </div>
+
+    <!-- STEP 3.6: troll fail -->
+    <div class="step" id="step36">
+      <div class="loader-emoji" id="failEmoji">😿</div>
+      <h1 id="failTitle">Упс... Вы не прошли проверку совместимости</h1>
+      <div class="loader-text" id="failText">Попробуйте подружиться с котом, может с ним получится лучше</div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step" id="step4">
+      <div class="final-emoji" id="finalEmoji">🥹</div>
+      <h1>Я так рад, что ты согласна!</h1>
+      <div class="final-text" id="finalText"></div>
+      <div class="final-sub">Жди меня, скоро увидимся 💛</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =====================  НАСТРОЙКИ TELEGRAM  =====================
+   1. Напиши @BotFather в Telegram -> /newbot -> получишь токен вида
+      123456789:AAExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   2. Напиши своему новому боту любое сообщение (просто "привет"),
+      иначе он не сможет писать тебе.
+   3. Открой в браузере:
+      https://api.telegram.org/bot<ТВОЙ_ТОКЕН>/getUpdates
+      и найди в ответе "chat":{"id": ЦИФРЫ } - это твой CHAT_ID.
+   4. Вставь оба значения ниже.
+================================================================= */
+const TELEGRAM_BOT_TOKEN = "8810739283:AAEMKe7vBpFRU3GnirHnijm0UgDFT_shiko";
+const TELEGRAM_CHAT_ID   = "876818514";
+
+/* ================= летающие сердечки на фоне ================= */
+const heartsWrap = document.getElementById('hearts');
+const heartChars = ['💗','💖','💕','✨','💛'];
+for(let i=0;i<24;i++){
+  const h = document.createElement('div');
+  h.className='heart';
+  h.textContent = heartChars[Math.floor(Math.random()*heartChars.length)];
+  h.style.left = Math.random()*100+'%';
+  h.style.fontSize = (14+Math.random()*18)+'px';
+  h.style.animationDuration = (8+Math.random()*10)+'s';
+  h.style.animationDelay = (Math.random()*10)+'s';
+  heartsWrap.appendChild(h);
+}
+
+/* ====================== навигация по шагам ===================== */
+function goTo(stepId){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.getElementById(stepId).classList.add('active');
+}
+
+/* ====================== STEP 1: да / нет ======================= */
+const btnNo = document.getElementById('btnNo');
+const btnRow1 = document.getElementById('btnRow1');
+let noPhrases = ["Нет","ТОЧНО?","А ТОЧНО ТОЧНО?","МНЕ ПОХУЙ"];
+let noStage = 0;
+
+btnNo.addEventListener('mouseenter', dodgeNo);
+btnNo.addEventListener('click', (e)=>{ e.preventDefault(); dodgeNo(); });
+
+function dodgeNo(){
+  noStage = Math.min(noStage+1, noPhrases.length-1);
+  btnNo.textContent = noPhrases[noStage];
+  if(noStage === noPhrases.length-1) btnNo.classList.add('angry');
+
+  const rowRect = btnRow1.getBoundingClientRect();
+  const btnRect = btnNo.getBoundingClientRect();
+  btnNo.classList.add('dodge');
+  const maxLeft = rowRect.width - btnRect.width;
+  const maxTop  = rowRect.height - btnRect.height;
+  const newLeft = Math.max(0, Math.random()*maxLeft);
+  const newTop  = Math.max(0, Math.random()*maxTop);
+  btnNo.style.left = newLeft+'px';
+  btnNo.style.top  = newTop+'px';
+}
+
+document.getElementById('btnYes').addEventListener('click', ()=>{
+  goTo('step2');
+  initCalendar();
+});
+
+/* ====================== STEP 2: календарь ======================= */
+let viewDate = new Date();
+let selectedDate = null;
+const monthNames = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const dowNames = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+
+function initCalendar(){
+  renderCalendar();
+  document.getElementById('prevMonth').onclick = ()=>{
+    viewDate.setMonth(viewDate.getMonth()-1); renderCalendar();
+  };
+  document.getElementById('nextMonth').onclick = ()=>{
+    viewDate.setMonth(viewDate.getMonth()+1); renderCalendar();
+  };
+}
+
+function renderCalendar(){
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  document.getElementById('monthLabel').textContent =
+    monthNames[viewDate.getMonth()] + ' ' + viewDate.getFullYear();
+
+  dowNames.forEach(d=>{
+    const el = document.createElement('div');
+    el.className='dow'; el.textContent=d;
+    grid.appendChild(el);
+  });
+
+  const year = viewDate.getFullYear(), month = viewDate.getMonth();
+  const firstDay = new Date(year, month, 1);
+  let startOffset = firstDay.getDay()-1; // Monday=0
+  if(startOffset<0) startOffset=6;
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+
+  for(let i=0;i<startOffset;i++){
+    const e=document.createElement('div'); e.className='cal-day empty'; grid.appendChild(e);
+  }
+  for(let d=1; d<=daysInMonth; d++){
+    const e=document.createElement('div');
+    e.className='cal-day';
+    e.textContent=d;
+    const thisDate = new Date(year,month,d);
+    if(selectedDate && thisDate.toDateString()===selectedDate.toDateString()){
+      e.classList.add('selected');
+    }
+    e.addEventListener('click', ()=>{
+      selectedDate = thisDate;
+      renderCalendar();
+      checkStep2();
+    });
+    grid.appendChild(e);
+  }
+}
+
+function checkStep2(){
+  const t = document.getElementById('timeInput').value;
+  document.getElementById('toStep3').disabled = !(selectedDate && t);
+}
+document.getElementById('timeInput').addEventListener('input', checkStep2);
+
+document.getElementById('toStep3').addEventListener('click', ()=> goTo('step3'));
+
+/* ====================== STEP 3: еда ======================= */
+let chosenFood = null;
+const foodOpts = document.querySelectorAll('.food-opt');
+const customInput = document.getElementById('customFood');
+const toStep4Btn = document.getElementById('toStep4');
+
+foodOpts.forEach(opt=>{
+  opt.addEventListener('click', ()=>{
+    foodOpts.forEach(o=>o.classList.remove('selected'));
+    opt.classList.add('selected');
+    if(opt.dataset.val === '__custom__'){
+      customInput.style.display='block';
+      customInput.focus();
+      chosenFood = customInput.value.trim();
+    } else {
+      customInput.style.display='none';
+      chosenFood = opt.dataset.val;
+    }
+    toStep4Btn.disabled = !chosenFood;
+  });
+});
+
+customInput.addEventListener('input', ()=>{
+  chosenFood = customInput.value.trim();
+  toStep4Btn.disabled = !chosenFood;
+});
+
+toStep4Btn.addEventListener('click', ()=>{
+  goTo('step35');
+  runTrollLoader();
+});
+
+function runTrollLoader(){
+  const fill = document.getElementById('loaderFill');
+  const text = document.getElementById('loaderText');
+  const phrases = [
+    {p:8,  t:'анализируем твою красоту...'},
+    {p:23, t:'проверяем чувство юмора...'},
+    {p:41, t:'считаем количество милоты... много 🥹'},
+    {p:57, t:'упс, обнаружена ошибка...'},
+    {p:57, t:'так и было задумано, не пугайся 😅'},
+    {p:74, t:'спрашиваем у звёзд совета...'},
+    {p:90, t:'почти готово, не закрывай вкладку!'},
+    {p:100,t:'обработка завершена...'},
+  ];
+  let i=0;
+  function step(){
+    if(i>=phrases.length){
+      setTimeout(showFail, 500);
+      return;
+    }
+    fill.style.width = phrases[i].p+'%';
+    text.textContent = phrases[i].t;
+    i++;
+    setTimeout(step, 550);
+  }
+  step();
+}
+
+function showFail(){
+  goTo('step36');
+  setTimeout(()=>{
+    document.getElementById('failEmoji').textContent = '😂';
+    document.getElementById('failTitle').textContent = 'Шутка!';
+    document.getElementById('failText').textContent =
+      'Совместимость 100% — ты единственная, кто прошёл эту проверку за всю историю 🏆';
+    setTimeout(showFinal, 1800);
+  }, 2200);
+}
+
+function showFinal(){
+  const dateStr = selectedDate.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+  const timeStr = document.getElementById('timeInput').value;
+
+  document.getElementById('finalText').innerHTML =
+    `Будь готова <b>${dateStr}</b> в <b>${timeStr}</b> — я заеду за тобой 🚗`;
+
+  const emojiMap = {'Пицца':'🍕','Суши':'🍣','Роллтон':'🍜','Кино':'🍿','Бургеры':'🍔','Шашлыки':'🍢'};
+  let emoji = '🥹';
+  for(const k in emojiMap){ if(chosenFood.includes(k)) emoji = emojiMap[k]; }
+  document.getElementById('finalEmoji').textContent = emoji;
+
+  goTo('step4');
+  launchConfetti();
+  sendToTelegram(dateStr, timeStr, chosenFood);
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ====================== отправка в Telegram ====================== */
+function sendToTelegram(dateStr, timeStr, food){
+  if(TELEGRAM_BOT_TOKEN.includes('ВСТАВЬ') || TELEGRAM_CHAT_ID.includes('ВСТАВЬ')) return;
+  const text =
+    `💌 Она ответила ДА!\n📅 Дата: ${dateStr}\n⏰ Время: ${timeStr}\n🍽️ Хочет: ${food}`;
+  fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({chat_id: TELEGRAM_CHAT_ID, text})
+  }).catch(()=>{ /* если не пришло - можно посмотреть результат и так, на экране */ });
+}
+
+/* ====================== конфетти ====================== */
+function launchConfetti(){
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#ff6fb5','#ffd56b','#ff9ecb','#fff8fb'];
+  const pieces = Array.from({length:120}, ()=>({
+    x: Math.random()*canvas.width,
+    y: -20 - Math.random()*canvas.height,
+    r: 4+Math.random()*5,
+    c: colors[Math.floor(Math.random()*colors.length)],
+    vy: 2+Math.random()*3,
+    vx: -1+Math.random()*2,
+    rot: Math.random()*360,
+    vr: -4+Math.random()*8
+  }));
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      p.y+=p.vy; p.x+=p.vx; p.rot+=p.vr;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.c;
+      ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.6);
+      ctx.restore();
+    });
+    frame++;
+    if(frame<260) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+</script>
+</body>
+</html>
